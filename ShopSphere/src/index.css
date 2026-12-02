@@ -6,14 +6,82 @@
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+    /* Prevents layout shifts from scrollbar appearance */
+    scrollbar-gutter: stable;
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-slate-50 font-sans text-ink-900 antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .dark body {
+    @apply bg-slate-950 text-slate-300;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply tracking-tight text-ink-950;
+  }
+
+  .dark h1,
+  .dark h2,
+  .dark h3,
+  .dark h4 {
+    @apply text-slate-50;
+  }
+
+  ::selection {
+    @apply bg-primary-100 text-primary-900;
+  }
+
+  .dark ::selection {
+    @apply bg-primary-500/30 text-slate-50;
   }
 
   :focus-visible {
     outline: 2px solid #2563eb;
     outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Visible focus only for keyboard users — mouse clicks stay clean */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  img {
+    /* Safe default; components override with explicit sizing */
+    max-width: 100%;
+  }
+}
+
+@layer utilities {
+  /**
+   * Reduced-motion support: collapses all CSS transitions/animations
+   * to near-instant. Framer Motion is handled separately via MotionConfig.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Hide scrollbar for horizontally scrollable rows (category chips, etc.) */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }

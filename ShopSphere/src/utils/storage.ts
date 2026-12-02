@@ -52,3 +52,25 @@ export function clearStoredCart(): void {
     // Silently ignore storage errors
   }
 }
+
+// ----- Theme (dark/light mode) -----
+
+const THEME_KEY = 'shopsphere_theme';
+export type Theme = 'light' | 'dark';
+
+export function loadTheme(): Theme | null {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    return stored === 'light' || stored === 'dark' ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveTheme(theme: Theme): void {
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Silently ignore storage errors
+  }
+}

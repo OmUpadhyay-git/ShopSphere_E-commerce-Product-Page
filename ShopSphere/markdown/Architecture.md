@@ -34,6 +34,8 @@ The architecture should remain simple enough for a student project while being s
 | Icons | React Icons |
 | Notifications | React Hot Toast |
 | Animation | Framer Motion |
+| Typography | Inter, self-hosted via `@fontsource-variable/inter` (no external font CDN) |
+| Testing (dev-only) | `puppeteer-core` + system Chrome/Edge for `tests/runtime-check.mjs` (never bundled) |
 | Deployment | Vercel / Netlify |
 
 ---
@@ -80,6 +82,18 @@ Application Reload
       v
 Cart Rehydration
 
+API Service note: `src/services/api.ts` adds a 60-second in-flight
+dedupe/cache layer on top of Axios, so repeated identical requests
+(e.g. hero + featured + catalog fetching `/products`) result in a
+single network call. `useProducts` additionally guards against
+stale-response races with a request-id check.
+
+URL state note: the product search query is mirrored in the `?q=`
+URL parameter (debounced, `history.replaceState` semantics). The
+Navbar search input and the catalog SearchBar both read/write this
+single source of truth, so search survives reloads and back/forward
+navigation.
+
 ---
 
 ## 4. Folder Structure
@@ -89,13 +103,19 @@ src/
 │
 ├── assets/
 │
+├── animations/
+│   └── variants.ts          # Shared Framer Motion variants (EASE, page/stagger/reveal)
+│
 ├── components/
 │   ├── Navbar/
 │   ├── Footer/
+│   ├── Hero/
+│   ├── CategorySection/
 │   ├── ProductCard/
 │   ├── ProductGrid/
 │   ├── SearchBar/
 │   ├── CategoryFilter/
+│   ├── SortSelect/
 │   ├── QuantitySelector/
 │   ├── CartItem/
 │   ├── CartSummary/
@@ -109,13 +129,17 @@ src/
 │   ├── ProductDetails/
 │   ├── Cart/
 │   ├── Checkout/
+│   ├── About/
+│   ├── Contact/
+│   ├── Career/
 │   └── NotFound/
 │
 ├── layouts/
 │   └── MainLayout/
 │
 ├── context/
-│   └── CartContext.tsx
+│   ├── CartContext.tsx
+│   └── ThemeContext.tsx
 │
 ├── hooks/
 │   ├── useCart.ts
@@ -139,3 +163,14 @@ src/
 ├── App.tsx
 ├── main.tsx
 └── index.css
+```
+
+Project root also contains:
+
+```text
+public/
+│   └── favicon.svg          # SVG favicon (ShopSphere sphere mark)
+
+tests/
+│   └── runtime-check.mjs    # Puppeteer runtime suite (44 checks) — dev-only
+```

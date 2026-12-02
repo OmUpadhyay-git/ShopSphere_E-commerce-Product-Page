@@ -106,9 +106,11 @@ Tailwind default slate scale (`slate-50` through `slate-900`) for backgrounds, b
 
 Tailwind defaults: `green-600` (success), `red-600` (danger), `amber-500` (warning). Required for button states (Rules.md §10) and error handling (PRD.md §5.10).
 
-### 3.4 Font Family — PROPOSED
+### 3.4 Font Family — PROPOSED (superseded during redesign)
 
-Tailwind default sans stack (system-ui based). No external font loading; zero custom CSS (Rules.md §12).
+**Current implementation (approved 2026-12-01):** Inter, self-hosted via the `@fontsource-variable/inter` npm package (variable font, no external font CDN, works offline). Font stack in `tailwind.config.js`: `"Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`. Letter-spacing tightened for headings (`tracking-tight` -0.02em, `tracking-tighter` -0.04em).
+
+Original decision was the Tailwind default system stack; superseded by the approved self-hosted Inter choice during the post-development redesign.
 
 ### 3.5 Typography Scale — PROPOSED
 
@@ -120,23 +122,29 @@ Tailwind default spacing scale (4px base, 0.25rem increments).
 
 ### 3.7 Border Radius — PROPOSED
 
-`rounded-lg` for buttons and inputs; `rounded-xl` for cards.
+`rounded-lg` for buttons and inputs; `rounded-xl` for images/inner elements; `rounded-2xl` for cards and panels; `rounded-3xl` for large section containers (empty states, success screens).
 
-### 3.8 Shadows — PROPOSED
+### 3.8 Shadows — PROPOSED (refined during redesign)
 
-`shadow-sm` for cards; `shadow-md` on hover.
+3-tier shadow system defined in `tailwind.config.js` (subtle by default, elevated on interaction, tinted with the ink scale so shadows read as neutral rather than gray):
+
+- `shadow-card` — default resting cards
+- `shadow-card-hover` — cards on hover (paired with a slight lift)
+- `shadow-elevated` / `shadow-elevated-lg` — sticky summaries, popovers, badges
+
+All shadows stay low-opacity; no glow effects.
 
 ### 3.9 Button Styles — PROPOSED
 
-Primary button: filled `#2563EB`, white text, `rounded-lg`, `px-4 py-2`; hover `blue-700`; active, disabled (`opacity-50`, `cursor-not-allowed`), and loading (spinner) states defined. Secondary button: `#64748B`-based outline variant.
+Shared `Button` component with variants `primary` | `secondary` | `danger` | `ghost` and sizes `sm` | `md` | `lg`. Primary: filled `#2563EB`, white text, `rounded-lg`, hover `primary-700`. All variants: `transition-all duration-base ease-premium`, `focus-visible` outline 2px `#2563EB` with 2px offset, `active:scale-[0.98]`, disabled (`opacity-70`, `cursor-not-allowed`), and loading (spinner, blocks double-submit) states defined.
 
 ### 3.10 Card Styles — PROPOSED
 
-White background, `rounded-xl`, `border border-slate-200`, `shadow-sm`; `shadow-md` with slight lift on hover. Image at top with consistent aspect ratio.
+White background, `rounded-2xl`, `border border-slate-200`, `shadow-card`; `shadow-card-hover` with a `-translate-y` lift and image scale (`group-hover:scale-105`) on hover. Image area is a fixed `aspect-square` container (CLS-safe); product title, category chip, rating, price, and Add-to-Cart action laid out below.
 
 ### 3.11 Input Styles — PROPOSED
 
-Tailwind default input styling: `border-slate-300`, `rounded-lg`, `px-3 py-2`, focus ring `#2563EB`. Always paired with a label (Rules.md §11).
+`border-slate-200`, `rounded-lg`, `px-3.5 py-2.5`, placeholder `text-slate-400`; hover `border-slate-300`; focus: `border-primary` + `focus:ring-4 focus:ring-primary/10` (soft halo, no layout shift). Error state: `border-red-400` + `focus:ring-red-100` with an inline message linked via `aria-describedby`/`role="alert"`. Always paired with a label (Rules.md §11).
 
 ### 3.12 Responsive Breakpoints — PROPOSED
 
@@ -144,7 +152,7 @@ Tailwind default breakpoints: sm 640px, md 768px, lg 1024px, xl 1280px, 2xl 1536
 
 ### 3.13 Focus States — PROPOSED
 
-2px focus ring in `#2563EB` with 2px offset on all interactive elements. Requirement "visible focus states" is verified (PRD.md §9, Rules.md §11).
+Global `:focus-visible` style in `src/index.css`: 2px `#2563EB` outline with 2px offset on all interactive elements; inputs additionally use the 4px soft focus ring from §3.11. Never `focus:`-only (no mouse-click rings), never `outline: none` without a replacement. Requirement "visible focus states" is verified (PRD.md §9, Rules.md §11) and was confirmed by keyboard test (Tab reaches interactive elements with `outline-style: solid`).
 
 ### 3.14 Loading / Skeleton Behavior — PROPOSED
 
@@ -158,9 +166,20 @@ Skeleton loaders using Tailwind `animate-pulse` slate-200 blocks shaped like car
 
 Requirement "graceful, friendly, no stack traces, retry" is verified (PRD.md §5.10, SRS FR-010, Rules.md §7).
 
-### 3.16 Animation Behavior — PROPOSED
+### 3.16 Animation Behavior — PROPOSED (refined during redesign)
 
-Framer Motion page-level fade/slide transitions under 200ms and card hover lift only. Respect `prefers-reduced-motion`. No animations that delay interaction. Direction ("smooth interactions", "avoid excessive animations") is verified (Design.md §1.2); Framer Motion is mandated (Architecture.md §2).
+Conventions centralized in `src/animations/variants.ts`:
+
+- **Durations:** `duration-fast` 150ms (micro-interactions), `duration-base` 200ms (standard transitions), `duration-slow` 300ms (emphasis) — defined in `tailwind.config.js`.
+- **Easing:** `ease-premium` = `cubic-bezier(0.22, 1, 0.36, 1)` (controlled deceleration) for all transitions and Framer Motion sequences.
+- **Page transitions:** fade + 12px slide under `AnimatePresence mode="wait"` in `MainLayout`, keyed by route.
+- **Entrance choreography:** staggered container/item variants for hero, sections, product rows, cart items, and checkout panels.
+- **Scroll reveals:** `whileInView` with `once: true` (elements do not replay on scroll-back).
+- **Micro-interactions:** cart badge bump, button `active:scale-[0.98]`, card hover lift, "Added to cart" button feedback.
+- **Reduced motion:** `MotionConfig reducedMotion="user"` (framer) + global CSS `prefers-reduced-motion: reduce` block collapsing transitions/animations to 0.01ms.
+- **Rule:** no animation may delay or block interaction; nothing exceeds 300ms for UI feedback.
+
+Direction ("smooth interactions", "avoid excessive animations") is verified (Design.md §1.2); Framer Motion is mandated (Architecture.md §2). No glow, neon, parallax, or infinite decorative loops.
 
 ### 3.17 Tax Policy — PROPOSED (academic/demo policy)
 
@@ -178,10 +197,28 @@ Price formatting: `Intl.NumberFormat('en-US', { style: 'currency', currency: 'US
 
 ### 3.20 Product Image Behavior — PROPOSED
 
-`object-cover` with consistent square aspect ratio (`aspect-square`) on product cards and the details page; `alt` text from the product title (alt requirement verified, Rules.md §11); broken-image fallback icon.
+`object-contain` (never crops product art) inside a fixed `aspect-square` container with light `p-*` padding and `bg-slate-50` backdrop, on product cards, details, cart lines, and checkout review. `alt` text from the product title on meaningful images; `alt=""` + `aria-hidden` on decorative duplicates (thumbnail links repeat an adjacent text link). `loading="lazy"` + `decoding="async"` everywhere, `width`/`height` attributes on card images to prevent CLS. Broken-image fallback icon ("Image unavailable") implemented in `ProductCard` (onError state).
+
+### 3.21 Product Sorting — APPROVED STRETCH FEATURE
+
+Client-side sort select above the catalog with options: **Featured** (default API order), **Price: Low → High**, **Price: High → Low**, **Top Rated** (rating desc). `SortSelect` component (`id="sort-products"`), applies after search/category filtering. Approved as a PRD §10 stretch feature during the post-development redesign (2026-12-01).
+
+### 3.22 Search UX & URL State — PROPOSED (implemented during redesign)
+
+Search is debounced 300ms (PRD §5.3) and matches product **title or category**, case-insensitively. The query lives in the `?q=` URL parameter (`history.replace`, no history spam) — the Navbar input (desktop + mobile) and the catalog SearchBar are two-way synced through it, so search survives reload, back/forward, and deep links (`/?q=jacket`). The navbar input filters live while typing (not on Enter only).
+
+### 3.23 Toast Notifications — PROPOSED
+
+`react-hot-toast` `<Toaster/>` mounted once in `src/App.tsx` (styled variant, top-right on desktop, top-center on mobile). Success toast on add-to-cart; the underlying button also shows inline "Added" feedback so the action is never toast-dependent.
+
+### 3.24 Dark / Light Mode — APPROVED STRETCH FEATURE (implemented 2026-12-01)
+
+Class-based theming (`darkMode: 'class'` in `tailwind.config.js`): a `.dark` class on `<html>` drives every `dark:` variant. A sun/moon toggle in the navbar (desktop + mobile menu) flips the theme; the choice persists in `localStorage` (`shopsphere_theme`) and is applied by a pre-paint inline script in `index.html` so there is no flash of the wrong theme. With nothing stored, the app follows the OS `prefers-color-scheme`. Dark palette: `slate-950` page, `slate-900` cards/header/footer, `slate-800` inputs/skeletons, borders `slate-800`/`slate-700`, text mapped one step lighter (`slate-50/100/300/400`). Brand `#2563EB` is unchanged in both modes; the toaster is theme-aware. Forms use explicit `bg-white dark:bg-slate-800` (never rely on the UA default, which paints `#3b3b3b` under `color-scheme: dark`). Verified by `tests/theme-check.mjs`.
 
 ---
 
 ## 4. Reconciliation Note
 
 This document was originally committed truncated (ended at `Primary: #2563EB`) and wrapped in code fences. It was restructured into Verified / Existing / Missing sections on 2026-08-18. The 20 previously-missing decisions were individually reviewed and approved on 2026-08-18 and are recorded in Section 3 with their classifications. Nothing in this document is fabricated: every value is either documented, recovered from the project's own git history, or approved as a project/demo convention.
+
+Post-development redesign (2026-12-01): sections 3.4, 3.7–3.11, 3.13, 3.16, and 3.20 were updated to match the implemented redesign (self-hosted Inter, 3-tier shadows, refined focus/animation/image rules); sections 3.21–3.24 record newly implemented, approved behavior (sorting, URL-synced search, toaster, dark/light mode). Primary `#2563EB` and secondary `#64748B` are unchanged.

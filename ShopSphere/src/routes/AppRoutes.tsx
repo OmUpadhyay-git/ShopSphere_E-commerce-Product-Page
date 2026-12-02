@@ -16,6 +16,15 @@ const Cart = lazy(() =>
 const Checkout = lazy(() =>
   import('../pages/Checkout/Checkout').then((m) => ({ default: m.Checkout })),
 );
+const About = lazy(() =>
+  import('../pages/About/About').then((m) => ({ default: m.About })),
+);
+const Contact = lazy(() =>
+  import('../pages/Contact/Contact').then((m) => ({ default: m.Contact })),
+);
+const Career = lazy(() =>
+  import('../pages/Career/Career').then((m) => ({ default: m.Career })),
+);
 const NotFound = lazy(() =>
   import('../pages/NotFound/NotFound').then((m) => ({ default: m.NotFound })),
 );
@@ -61,6 +70,30 @@ export function AppRoutes() {
           element={
             <Suspense fallback={<PageLoader />}>
               <Checkout />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/about"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <About />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/contact"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <Contact />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/career"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <Career />
             </Suspense>
           }
         />

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+﻿import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Product } from '../types/product';
 import {
   getProducts as fetchProducts,
@@ -19,14 +19,20 @@ export function useProducts(category?: string) {
     error: null,
   });
 
+  // Guards against out-of-order responses: only the latest request may commit.
+  const requestIdRef = useRef(0);
+
   const loadProducts = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setState((prev) => ({ ...prev, loading: true, error: null }));
     try {
       const data = category
         ? await fetchProductsByCategory(category)
         : await fetchProducts();
+      if (requestId !== requestIdRef.current) return; // stale response
       setState({ products: data, loading: false, error: null });
     } catch (err) {
+      if (requestId !== requestIdRef.current) return; // stale response
       console.error('Failed to fetch products', err);
       const message = err instanceof Error ? err.message : 'Unable to load products';
       setState({
@@ -39,6 +45,10 @@ export function useProducts(category?: string) {
 
   useEffect(() => {
     loadProducts();
+    return () => {
+      // Invalidate any in-flight request on unmount/category change.
+      requestIdRef.current += 1;
+    };
   }, [loadProducts]);
 
   return { ...state, refetch: loadProducts };

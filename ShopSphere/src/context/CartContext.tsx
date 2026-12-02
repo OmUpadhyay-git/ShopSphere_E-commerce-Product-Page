@@ -1,5 +1,5 @@
 ﻿/* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useReducer, useEffect } from 'react';
+import { createContext, useContext, useReducer, useEffect, useMemo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { Product, CartItem } from '../types/product';
 import { loadCart, saveCart } from '../utils/storage';
@@ -96,54 +96,78 @@ export function CartProvider({ children }: { children: ReactNode }) {
     saveCart(state);
   }, [state]);
 
-  const totalItems = state.items.reduce((sum, item) => sum + item.quantity, 0);
-  const itemsForCalc = state.items.map((item) => ({
-    price: item.product.price,
-    quantity: item.quantity,
-  }));
-  const subtotal = calculateSubtotal(itemsForCalc);
-  const tax = calculateTax(subtotal);
-  const shipping = calculateShipping(subtotal);
-  const grandTotal = calculateGrandTotal(subtotal);
+  // Derived totals — recomputed only when the cart actually changes.
+  const { totalItems, subtotal, tax, shipping, grandTotal } = useMemo(() => {
+    const items = state.items;
+    const total = items.reduce((sum, item) => sum + item.quantity, 0);
+    const sub = calculateSubtotal(
+      items.map((item) => ({
+        price: item.product.price,
+        quantity: item.quantity,
+      })),
+    );
+    return {
+      totalItems: total,
+      subtotal: sub,
+      tax: calculateTax(sub),
+      shipping: calculateShipping(sub),
+      grandTotal: calculateGrandTotal(sub),
+    };
+  }, [state.items]);
 
-  function addToCart(product: Product, quantity: number = 1) {
+  // Stable callbacks — identity never changes, so memoized consumers
+  // (ProductCard, ProductGrid, CartItem) do not re-render needlessly.
+  const addToCart = useCallback((product: Product, quantity: number = 1) => {
     dispatch({ type: 'ADD_ITEM', product, quantity });
-  }
+  }, []);
 
-  function removeFromCart(productId: number) {
+  const removeFromCart = useCallback((productId: number) => {
     dispatch({ type: 'REMOVE_ITEM', productId });
-  }
+  }, []);
 
-  function increaseQuantity(productId: number) {
+  const increaseQuantity = useCallback((productId: number) => {
     dispatch({ type: 'INCREASE_QUANTITY', productId });
-  }
+  }, []);
 
-  function decreaseQuantity(productId: number) {
+  const decreaseQuantity = useCallback((productId: number) => {
     dispatch({ type: 'DECREASE_QUANTITY', productId });
-  }
+  }, []);
 
-  function clearCart() {
+  const clearCart = useCallback(() => {
     dispatch({ type: 'CLEAR_CART' });
-  }
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      items: state.items,
+      totalItems,
+      subtotal,
+      tax,
+      shipping,
+      grandTotal,
+      addToCart,
+      removeFromCart,
+      increaseQuantity,
+      decreaseQuantity,
+      clearCart,
+    }),
+    [
+      state.items,
+      totalItems,
+      subtotal,
+      tax,
+      shipping,
+      grandTotal,
+      addToCart,
+      removeFromCart,
+      increaseQuantity,
+      decreaseQuantity,
+      clearCart,
+    ],
+  );
 
   return (
-    <CartContext.Provider
-      value={{
-        items: state.items,
-        totalItems,
-        subtotal,
-        tax,
-        shipping,
-        grandTotal,
-        addToCart,
-        removeFromCart,
-        increaseQuantity,
-        decreaseQuantity,
-        clearCart,
-      }}
-    >
-      {children}
-    </CartContext.Provider>
+    <CartContext.Provider value={value}>{children}</CartContext.Provider>
   );
 }
 

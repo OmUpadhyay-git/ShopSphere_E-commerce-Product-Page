@@ -48,6 +48,8 @@ Do not introduce a backend unless explicitly requested.
 
 Do not introduce a database unless explicitly requested.
 
+Exception (approved 2026-12-01): `puppeteer-core` is a **dev-only** dependency used by `tests/runtime-check.mjs` for automated runtime verification. It is never imported by application code and never ships in the bundle.
+
 ---
 
 ## 4. Coding Rules

@@ -108,6 +108,8 @@ Search should:
 - Display an appropriate empty state when no products match
 - Provide a way to clear the search
 
+Implementation note (2026-12-01, approved redesign): the query matches the product title **or category** (a superset of "by title"), and is mirrored in the `?q=` URL parameter so the Navbar search and catalog search share one state, results are deep-linkable, and the query survives reload. Debounce remains 300ms.
+
 ---
 
 ### 5.4 Product Details
@@ -240,6 +242,18 @@ Current cart items, quantity controls and price summary.
 
 Order review and checkout confirmation.
 
+### About
+
+Project story, value cards, and stats (`/about`). The tech-stack section was removed and the headline shortened on user request (2026-12-01).
+
+### Contact
+
+Contact info cards and a validated message form with simulated submission — no backend (`/contact`).
+
+### Career
+
+Perks, demo open positions with simulated Apply action, and a CTA to Contact (`/career`).
+
 ### Not Found
 
 Fallback page for invalid routes.
@@ -258,9 +272,12 @@ The navbar should provide:
 
 - ShopSphere logo/name
 - Home navigation
+- About / Contact / Career links (added 2026-12-01)
 - Search where appropriate
 - Cart icon
 - Cart item count
+
+The footer repeats the main links (Home, About, Contact, Career, Cart, Checkout).
 
 ---
 
@@ -334,9 +351,9 @@ These features are optional and should not interfere with the core project:
 - Wishlist
 - Favorites
 - Coupon codes
-- Sorting
+- Sorting — **IMPLEMENTED** (approved stretch feature, 2026-12-01: Featured / Price ↑ / Price ↓ / Top Rated)
 - Recently viewed products
-- Dark mode
+- Dark mode — **IMPLEMENTED** (approved stretch feature, 2026-12-01: class-based toggle in navbar, `shopsphere_theme` in localStorage, no-flash pre-paint script, OS `prefers-color-scheme` fallback)
 - Product pagination
 
 Optional features should only be implemented after all core features are stable.

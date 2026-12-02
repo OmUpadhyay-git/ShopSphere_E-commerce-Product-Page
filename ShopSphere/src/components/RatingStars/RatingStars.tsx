@@ -14,12 +14,12 @@ export function RatingStars({ rate, count }: RatingStarsProps) {
           return (
             <FiStar
               key={star}
-              className={`h-4 w-4 ${filled ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`}
+              className={`h-4 w-4 ${filled ? 'fill-amber-400 text-amber-400' : 'text-slate-300 dark:text-slate-600'}`}
             />
           );
         })}
       </div>
-      <span className="text-xs text-slate-500">({count})</span>
+      <span className="text-xs text-slate-500 dark:text-slate-400">({count})</span>
     </div>
   );
 }
