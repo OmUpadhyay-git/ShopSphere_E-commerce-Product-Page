@@ -14,7 +14,7 @@ export const signupSchema = yup.object({
     .matches(/[0-9]/, 'Password must contain at least one number')
     .required('Password is required'),
   confirmPassword: yup.string()
-    .oneYup(passwordSchema => passwordSchema.test('value', 'Passwords must match', (value) => value === passwordSchema.parent!.password))
+    .oneOf([yup.ref('password')], 'Passwords must match')
     .required('Confirm password is required'),
 });
 
